@@ -8,7 +8,7 @@ A Reachy Mini sits in front of **three participants**, one of whom self-reports 
 
 1. Intro and a warm-up question, both to everyone.
 2. **Six addressed questions.** For each, the robot turns to one person, says their participant number, and asks.
-3. After each question it listens until the group goes quiet.
+3. After each question, it listens until the group goes quiet.
 4. Outro.
 
 The **only** thing that differs between conditions is **whom the robot addresses**:
@@ -30,7 +30,7 @@ It is evaluated at two levels, each against its own baseline:
 | **Computational** (H2, H3) | Does our pipeline detect speakers and pick the truly quiet person better? | **Micbot-style**: nearest seat per reading + cumulative time + "least cumulative" | Recorded robot data from all 14 rounds, replayed offline |
 | **Behavioural** (H1, fairness) | Does the robot's choice make participation more even? | **Random** (balanced) addressing | Participant study: annotated room audio + questionnaires |
 
-Random is only the live control; it is not part of the H3 comparison. Micbot-style was never run live (section 4).
+Random is only the live control; it is not part of the H3 comparison. Micbot-style was never run live.
 
 **Hypotheses.**
 - **H0**: no difference in Gini (balancing − random) across the 7 groups.
@@ -107,11 +107,11 @@ python -m pytest -q tests
 - When the robot faces a side seat, the opposite side seat is reported mirrored: at 67° in the main room, 77° in G01's room.
 - The naive nearest-seat rule then gives that seat's speech to the **middle seat** (or to nobody in G01, facing seat 3).
 - This is common: the robot faced a side seat after 28/42 questions in random rounds and 33/42 in balancing rounds.
-- The HMM models the mirroring. In that pose its two candidates are 12.6° apart (σ 6.0°) in the main room and 24.9° apart (σ 10.3°) in G01's room.
+- The HMM models the mirroring. In that pose, its two candidates are 12.6° apart (σ 6.0°) in the main room and 24.9° apart (σ 10.3°) in G01's room.
 
 ---
 
-## 4. Detection pipeline (the computational contribution)
+## 4. Detection pipeline (computational)
 
 | Stage | Ours | Micbot-style baseline (offline only) |
 |---|---|---|
@@ -127,7 +127,6 @@ python -m pytest -q tests
 **Offline replay.** Every raw reading, head yaw and robot-speaking flag is in the tick log. So any method can be replayed on exactly the sensor stream the live robot had (`evaluate_offline.py study`, section 7).
 - Replaying our HMM reproduced the live attribution on 100 % of readings.
 - It also reproduced all 46 live balancing decisions.
-- That is why the Micbot comparison is fair without a third live condition.
 
 ### 4.1 Calibration (frozen per room)
 
@@ -139,19 +138,18 @@ Data were collected in **two rooms**, each with its own calibration from `run_ca
 | G02–G07 | `seats.json`, `detection_params.json` | `CALIB_calibration_20261112_133633` | +55.5°, −3.1°, −57.5° | 6.0° | 0.054 | 0.340 | 0.362 |
 
 - **Defaults that applied in both rooms:** half-life 120 s and tie margin 0.5 s, the code defaults; neither params file sets them.
-- **Speech-flag false-alarm rate is high in both rooms** (0.35–0.36, above the protocol's 0.15 check). Part of it is a fit artefact: trimmed edges and settle time count as "silence".
-  - It did not keep listening phases open: all of them ended on silence.
-  - It did matter for attribution: together with the HMM's persistence it causes false speech in pauses (section 8).
-  - G01's fit has a miss rate (0.671) above 1 − false alarm (0.652). That makes "no speech flag" carry no evidence for silence, so G01 is the worst case.
+- **Speech-flag false-alarm rate is high in both rooms** (0.35–0.36, above the protocol's 0.15 check). Part of it is a fit artifact: trimmed edges and settle time count as "silence".
+  - It did not keep listening phases open: all of them ended in silence.
+  - It did matter for attribution: together with the HMM's persistence, it causes false speech in pauses.
 - **Calibration is good enough, not exact.** Human-study details (chair placement, posture, acoustics) cannot be fully controlled, so it may sometimes be a little off. State this as a limitation in the report.
-- **Pre-study simulation per room** (simple group model, illustration only):
+- **Pre-study simulation per room** (simple group model):
 
 | Room | Share of speech correctly attributed, HMM / nearest seat | Picks the truly least active, ours / Micbot-style / round-robin |
 |---|---|---|
 | G02–G07 | 0.89 / 0.53 | 0.83–0.89 / 0.49–0.59 / 0.36–0.38 |
 | G01 | 0.81 / 0.28 | 0.76–0.86 / 0.54–0.64 / 0.36–0.40 |
 
-The real data confirmed the attribution advantage but not the decision advantage (section 8). The simulator did not model false speech in pauses.
+The real data confirmed the attribution advantage but not the decision advantage.
 
 ---
 
@@ -176,7 +174,7 @@ The real data confirmed the attribution advantage but not the decision advantage
 | `facilitator/sources.py` | `RobotDoASource` (study; failed request = no reading; retry added after G04); `NullSource`, `LaptopMicSource`, `KeyboardSource` (dev) |
 | `facilitator/tracker.py` | Times addressed per seat |
 
-**Detection (CORE: the computational contribution)**
+**Detection (CORE: computational)**
 
 | File | Purpose |
 |---|---|
@@ -200,7 +198,7 @@ The real data confirmed the attribution advantage but not the decision advantage
 | `run_calibration.py` | ~6 min calibration recording; the schedule writes the labels automatically |
 | `evaluate_offline.py fit` | Fits seat angles + microphone model from a calibration recording → the frozen JSON files |
 
-**Analysis (ANALYSIS; workflow in section 7)**
+**Analysis (ANALYSIS)**
 
 | File | Purpose |
 |---|---|
@@ -259,15 +257,13 @@ Plus, per study: `questionnaires.xlsx` (workbook with Participants / Long / Grou
   - The random order is identical on re-runs (seed = crc32 of group and round).
   - 20 attempts for 14 rounds: G02 R1 (3 attempts), G02 R2 (4), G04 R1 (2); G04 R2 crashed after its last question.
   - **Rule:** each round uses the attempt that asked all 6 questions; crashes after the last question count as complete. This is the primary analysis (`--only-complete`, `complete_*` outputs).
-  - Sensitivity check: all labelled attempts added up. It gives the same conclusions.
-- **Not in the event log.** Connection losses are only printed, because `run_session.py` does not set `robot.on_event`; they are on the paper notes sheets.
-- **Privacy.** Participant data (audio, logs, questionnaires) stay out of the repository.
+  - Sensitivity check: all labelled attempts added up (same conclusion).
+- **Not in the event log.** Connection losses are only printed, because `run_session.py` does not set `robot.on_event`. Manually noted.
+- Consent given by participants for data usage.
 
 ---
 
 ## 7. Analysis workflow
-
-The full commands and explanations are in `ANALYSIS_GUIDE.md`. In order:
 
 ```bash
 python -m pytest -q tests                                    # 1. code check
@@ -283,7 +279,7 @@ python analyze_study.py DATA/study_sessions.csv --out DATA/results_all_attempts 
 python evaluate_offline.py study DATA/study_sessions.csv --out DATA/results                     # 7. H3
 ```
 
-**What `analyze_study.py` reports** (sections in its printout):
+**`analyze_study.py` reports**:
 
 | Section | Content |
 |---|---|
@@ -301,13 +297,6 @@ python evaluate_offline.py study DATA/study_sessions.csv --out DATA/results     
 - figures `complete_fig_gini_pairs.png`, `complete_fig_addressee_share.png`, `fig_robot_gini_pairs.png`;
 - `h3_attribution.csv`, `h3_decisions.csv`.
 
-**Statistics choices:**
-- exact Wilcoxon signed-rank, n = 7, so the smallest one-sided p is 1/128;
-- rank-biserial r = (pos − neg) / total;
-- exact McNemar on the decisions where only one method was right.
-
-The scripts read the questionnaire workbook but do not write to it.
-
 ---
 
 ## 8. Results summary
@@ -323,7 +312,6 @@ The scripts read the questionnaire workbook but do not write to it.
 
 **Key messages for the discussion:**
 - **Better per-reading accuracy did not give better decisions.** False speech in pauses accumulated into the activity scores and hurt more than the baseline's seat confusions did.
-- **The manipulation was weak by design.** Balanced random already gives everyone 2 questions; balancing moved at most one question per person, and none in G01 and G02.
 - **Being addressed works almost perfectly but sets only who speaks, not how much:** the addressee produced 96–99 % of the following talk.
 - **Self-evaluation is misleading.** The robot's own estimate "confirms" H1 (6/7 groups, p = 0.039); the annotated truth does not (4/7, p = 0.23).
 
@@ -345,19 +333,18 @@ The scripts read the questionnaire workbook but do not write to it.
 
 ## 10. Known limitations
 
-**General:** Real-world details (chair placement, posture, voices, acoustics) are not fully controlled, so the calibration may sometimes be slightly off. It is treated as good enough for this study; say so in the report. Two rooms were used, with separate calibrations (section 4.1).
+**General:** Real-world details (chair placement, posture, voices, acoustics) are not fully controlled, so the calibration may sometimes be slightly off. Two rooms were used, with separate calibrations.
 
-1. **Small sample:** n = 7 groups and ~3 min rounds with 6 decisions each. The smallest one-sided exact Wilcoxon p is 1/128. Report effect sizes and per-group results.
-2. **False speech in pauses:** the HMM's persistence plus the weak speech flag credits a seat in 38 % of silent listening time. This is the main reason for the H3b result, and worst in G01.
-3. **Mirroring** makes the opposite side seat and the middle seat harder to separate when the robot faces a side seat (section 3).
-4. **The speech flag is weak** (section 4.1), but it did not affect turn-taking: every listening phase ended on silence.
+1. **Small sample:** n = 7 groups and ~3 min rounds with 6 decisions each. 
+2. **False speech in pauses:** the HMM's persistence plus the weak speech flag credits a seat in 38 % of silent listening time. 
+3. **Mirroring** makes the opposite side seat and the middle seat harder to separate when the robot faces a side seat.
+4. **The speech flag is weak**, but it did not affect turn-taking: every listening phase ended in silence.
 5. **No sensing while the robot speaks or turns** (those calls block).
 6. **Head-pose read failure** gives yaw 0° for that reading (`session._head_yaw_deg`).
-7. **Connection events** are not logged to CSV (section 6).
+7. **Connection events** are not logged to CSV.
 8. **Crashes and re-runs:** 6 of 20 attempts crashed before the last question; re-runs reset the robot's memory of the group. Covered by the one-attempt rule plus a sensitivity check.
-9. **Ground truth:** single annotator, not blind to condition (file names show it), one laptop microphone.
+9. **Ground truth:** single annotator, not blind to condition, one laptop microphone.
 10. **Topic tied to round;** order A/B unbalanced (4/3).
-11. **Same code version, uncommitted changes:** every round ran commit `4cd489e`, marked `-dirty` in the logs.
 
 ---
 
