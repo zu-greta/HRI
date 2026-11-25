@@ -1,6 +1,6 @@
 # HRI - Human-Robot Interaction Project
 
-## Title: [PROJECT TITLE]
+## Title: Participation Balancing
 
 Team: Mina Pirati, Alyssa Duranovic, Greta Zu
 Robot: Reachy Mini - physical
